@@ -61,7 +61,7 @@ For `RetryPolicy(max_attempts=4, base_delay=0.5, max_delay=8.0)`:
 
 ```
 no jitter:   0.50s, 1.00s, 2.00s
-full jitter: 0.37s, 0.01s, 0.17s   (seeded example, different every run)
+full jitter: 0.37s, 0.01s, 0.17s   (seeded example; unseeded in practice)
 ```
 
 `max_elapsed` caps the total time an operation may spend, retries included.
@@ -131,17 +131,19 @@ Link unavailable for 353 of 21600 s (1.6% of the window)
 client                       slots delivered  dropped  retries  rejected throttled
 ----------------------------------------------------------------------------------
 no retry                      2160      2119       41        0         0         0
-retry only                    2160      2134       26      117         0         0
-retry + breaker               2160      2130       18       91        12         0
-retry + breaker + quota       2160      1422       15       74         4       719
+retry only                    2160      2133       27      116         0         0
+retry + breaker               2160      2130       18       89        12         0
+retry + breaker + quota       2160      1424       13       75         4       719
 ```
 
 Reading the table:
 
-- Retries recover most of the single dropped packets, but they cost 117 extra
-  attempts for 15 extra deliveries.
-- The breaker gives up on the outage windows instead of retrying into them: 91
-  attempts instead of 117, 12 calls rejected outright, and only 4 more drops.
+- Retries recover most of the single dropped packets, but they cost 116 extra
+  attempts for 14 extra deliveries.
+- The breaker gives up on the outage windows instead of retrying into them: 89
+  attempts instead of 116, 12 calls rejected outright, and 18 drops instead of
+  27, because the client stops burning time inside an outage and its next
+  scheduled publish lands when the link is back.
 - The last row adds a broker quota of 1 message per 15 s with a burst of 2. It
   throttles 719 of the 2160 publishes, which is the quota binding, not a fault.
   A device at that quota needs local buffering or a slower publish interval.
