@@ -51,6 +51,8 @@ class SimulatedClient:
         self.name = name
         self.timeline = timeline
         self.now = 0.0
+        # One seeded stream per client so jitter is reproducible run to run.
+        self.rng = random.Random(SEED)
         self.policy = policy_factory() if policy_factory else None
         # Breaker and bucket must share the simulated clock, not the real one.
         self.breaker = breaker_factory(self.clock) if breaker_factory else None
@@ -93,6 +95,7 @@ class SimulatedClient:
                     self.policy,
                     sleep=self.sleep,
                     clock=self.clock,
+                    rng=self.rng,
                     on_retry=self.on_retry,
                 )
             else:
@@ -102,6 +105,7 @@ class SimulatedClient:
                         self.policy,
                         sleep=self.sleep,
                         clock=self.clock,
+                        rng=self.rng,
                         on_retry=self.on_retry,
                     )
                 )
